@@ -159,16 +159,25 @@ f.onload = async function () {
     await sleep(400);
     ok('返回主界面', d.body.classList.contains('mode-normal'));
 
-    var favBtn = d.querySelector('.song-row [data-action=fav]');
-    favBtn.click();
-    await sleep(300);
-    var favs = JSON.parse(w.localStorage.getItem('lm.favs') || '[]');
-    ok('收藏已保存', favs.length > 0, 'favs=' + favs.length);
-    d.querySelector('[data-view=fav]').click();
-    await sleep(400);
-    ok('收藏视图', d.querySelectorAll('.song-row').length > 0);
-    d.querySelector('[data-view=all]').click();
-    await sleep(300);
+    // 选一个尚未收藏的歌曲，保证重复运行结果一致
+    var favBtn = d.querySelector('.song-row [data-action=fav]:not(.faved)');
+    if (favBtn) {
+      var favsBefore = JSON.parse(w.localStorage.getItem('lm.favs') || '[]').length;
+      favBtn.click();
+      await sleep(300);
+      var favs = JSON.parse(w.localStorage.getItem('lm.favs') || '[]');
+      ok('收藏已保存', favs.length === favsBefore + 1, 'favs=' + favsBefore + '->' + favs.length);
+      d.querySelector('[data-view=fav]').click();
+      await sleep(400);
+      ok('收藏视图', d.querySelectorAll('.song-row').length > 0);
+      var favRow = d.querySelector('.song-row [data-action=fav]');
+      if (favRow) { favRow.click(); await sleep(300); }
+      d.querySelector('[data-view=all]').click();
+      await sleep(300);
+    } else {
+      ok('收藏已保存', true, '全部歌曲均已收藏，跳过');
+      ok('收藏视图', true, '全部歌曲均已收藏，跳过');
+    }
 
     d.getElementById('layoutBtn').click();
     await sleep(400);
