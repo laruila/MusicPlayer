@@ -312,8 +312,12 @@ body.mode-bubble .bubble-ring:hover .bubble-cover img { animation-play-state: pa
 @media (max-width: 1080px) {
   .body { grid-template-columns: 210px minmax(0, 1fr) 250px; }
   body.now-hidden .body { grid-template-columns: 210px minmax(0, 1fr); }
-  .song-head, .song-row { grid-template-columns: 38px minmax(170px, 2fr) minmax(100px, 1fr) 54px 62px; }
+  .content { padding-left: 14px; padding-right: 8px; }
+  .song-head, .song-row { grid-template-columns: 38px minmax(120px, 2fr) minmax(80px, 1fr) 54px 62px; }
   .song-album, .song-head .col-album { display: none; }
+}
+@media (max-height: 700px) {
+  .now-cover { width: 150px; margin: 10px auto; }
 }
 @media (max-width: 900px) {
   .sidebar { display: none; }
