@@ -1,0 +1,20 @@
+# 构建输出
+dist/
+bin/
+obj/
+
+# 运行时数据与音乐文件
+data/
+音乐库/
+*.log
+
+# 用户/IDE 文件
+*.user
+*.suo
+.vs/
+.idea/
+
+# 系统文件
+Thumbs.db
+desktop.ini
+.DS_Store
