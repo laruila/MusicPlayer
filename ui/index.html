@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>本地音乐库</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="mode-normal">
+
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M17 3h4v4h-2V6.4l-6.3 6.3-1.4-1.4L17.4 5H17V3zM3 5h4.2l3.5 3.5-1.4 1.4L6.4 7H3V5zm14 10.6V14h2v4h-4v-2h.6l-3.9-3.9 1.4-1.4 3.9 3.9zM3 19h3.4l3.9-3.9 1.4 1.4L7.2 21H3v-2z"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M17 1l4 4-4 4V6H9a3 3 0 0 0-3 3v2H4V9a5 5 0 0 1 5-5h8V1zM7 23l-4-4 4-4v3h8a3 3 0 0 0 3-3v-2h2v2a5 5 0 0 1-5 5H7v3z"/></symbol>
+  <symbol id="i-repeat1" viewBox="0 0 24 24"><path d="M17 1l4 4-4 4V6H9a3 3 0 0 0-3 3v2H4V9a5 5 0 0 1 5-5h8V1zM7 23l-4-4 4-4v3h8a3 3 0 0 0 3-3v-2h2v2a5 5 0 0 1-5 5H7v3z"/><path d="M11 10h2v7h-2z"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.7-9.5-9A5.6 5.6 0 0 1 12 6.5 5.6 5.6 0 0 1 21.5 12c-2 4.3-9.5 9-9.5 9z" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-heart-fill" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.7-9.5-9A5.6 5.6 0 0 1 12 6.5 5.6 5.6 0 0 1 21.5 12c-2 4.3-9.5 9-9.5 9z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><path d="M15.5 14h-.8l-.3-.3a6.5 6.5 0 1 0-.7.7l.3.3v.8l5 5L20.5 19l-5-5zm-6 0A4.5 4.5 0 1 1 9.5 9.5 4.5 4.5 0 0 1 9.5 14z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M17.6 6.4A8 8 0 1 0 20 12h-2a6 6 0 1 1-1.8-4.3L13 11h7V4l-2.4 2.4z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6z"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><path d="M6 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.4 5L5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12 19 6.4 17.6 5 12 10.6z"/></symbol>
+  <symbol id="i-min" viewBox="0 0 24 24"><path d="M5 11h14v2H5z"/></symbol>
+  <symbol id="i-max" viewBox="0 0 24 24"><path d="M5 5h14v14H5V5zm2 2v10h10V7H7z"/></symbol>
+  <symbol id="i-restore" viewBox="0 0 24 24"><path d="M8 8V4h12v12h-4v4H4V8h4zm2 0h6v8h2V6h-8v2zm-4 2v6h8v-6H6z"/></symbol>
+  <symbol id="i-volume" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.06A4.5 4.5 0 0 0 16.5 12zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54z"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.6 3l2.4-2.4-1.4-1.4L15.2 11 12.8 8.6 11.4 10l2.4 2.4-2.4 2.4 1.4 1.4 2.4-2.4 2.4 2.4 1.4-1.4-2.4-2.4z"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h10v2H4z"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></symbol>
+  <symbol id="i-lyrics" viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-5l-4 3v-3H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm2 4v2h10V8H7zm0 4v2h7v-2H7z"/></symbol>
+  <symbol id="i-mini" viewBox="0 0 24 24"><path d="M4 5h16v14H4V5zm2 2v6h12V7H6zm0 8v2h7v-2H6z"/></symbol>
+  <symbol id="i-bubble" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 3a6 6 0 1 1 0 12 6 6 0 0 1 0-12zm0 3.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 2a7 7 0 1 1 0 14 7 7 0 0 1 0-14zm-1 3v5l4 2 .8-1.6-3.3-1.7V8H11z"/></symbol>
+  <symbol id="i-disc" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 2.5a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></symbol>
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M14.7 5.3L8 12l6.7 6.7 1.4-1.4L10.8 12l5.3-5.3z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></symbol>
+</svg>
+
+<div class="app" id="app">
+  <header class="titlebar" id="titlebar">
+    <div class="tb-brand"><span class="tb-logo"><svg class="i"><use href="#i-note"/></svg></span><span>本地音乐库</span></div>
+    <div class="tb-drag"></div>
+    <div class="win-controls">
+      <button class="win-btn" id="winMin" title="最小化"><svg class="i"><use href="#i-min"/></svg></button>
+      <button class="win-btn" id="winMax" title="最大化"><svg class="i" id="maxIcon"><use href="#i-max"/></svg></button>
+      <button class="win-btn close" id="winClose" title="关闭"><svg class="i"><use href="#i-close"/></svg></button>
+    </div>
+  </header>
+
+  <div class="body">
+    <aside class="sidebar">
+      <div class="searchbox">
+        <svg class="i"><use href="#i-search"/></svg>
+        <input id="searchInput" type="text" placeholder="搜索歌曲、歌手、专辑" autocomplete="off" spellcheck="false">
+      </div>
+
+      <nav class="nav" id="nav">
+        <button class="nav-item active" data-view="all"><svg class="i"><use href="#i-list"/></svg><span>全部歌曲</span><b id="countAll">0</b></button>
+        <button class="nav-item" data-view="recent"><svg class="i"><use href="#i-clock"/></svg><span>最近添加</span><b id="countRecent">0</b></button>
+        <button class="nav-item" data-view="fav"><svg class="i"><use href="#i-heart"/></svg><span>我的收藏</span><b id="countFav">0</b></button>
+        <button class="nav-item" data-view="albums"><svg class="i"><use href="#i-disc"/></svg><span>专辑</span><b id="countAlbums">0</b></button>
+        <button class="nav-item" data-view="artists"><svg class="i"><use href="#i-note"/></svg><span>歌手</span><b id="countArtists">0</b></button>
+        <button class="nav-item" data-view="folders"><svg class="i"><use href="#i-folder"/></svg><span>音乐文件夹</span><b id="countRoots">0</b></button>
+      </nav>
+
+      <div class="side-section">
+        <div class="side-head"><span>常听歌手</span><button id="allArtistsBtn">全部</button></div>
+        <div class="artist-nav" id="artistNav"></div>
+      </div>
+
+      <div class="side-foot">
+        <button class="scan-btn" id="refreshBtn"><svg class="i"><use href="#i-refresh"/></svg><span>刷新音乐库</span></button>
+        <div class="scan-info" id="scanInfo">正在连接…</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <button class="icon-btn back" id="backBtn" title="返回"><svg class="i"><use href="#i-arrow-left"/></svg></button>
+        <div class="head-titles">
+          <h1 id="viewTitle">全部歌曲</h1>
+          <p id="viewSub">正在加载音乐库…</p>
+        </div>
+        <button class="pill" id="sortBtn" title="排序方式">排序：默认</button>
+        <button class="icon-btn" id="layoutBtn" title="切换列表/网格"><svg class="i"><use href="#i-grid"/></svg></button>
+        <button class="primary-btn" id="playAllBtn"><svg class="i"><use href="#i-play"/></svg><span>播放全部</span></button>
+      </div>
+
+      <div class="content" id="content">
+        <div class="loading">
+          <div class="loader"><span></span><span></span><span></span></div>
+          <p>正在扫描本机音乐…</p>
+        </div>
+      </div>
+      <div class="scan-progress" id="scanProgress" hidden><div class="bar"><i></i></div><span></span></div>
+    </main>
+
+    <aside class="now-panel" id="nowPanel">
+      <div class="now-head"><span>正在播放</span><button class="icon-btn" id="hideNow" title="收起"><svg class="i"><use href="#i-close"/></svg></button></div>
+      <div class="now-cover" id="nowCover"><div class="cover-fallback"><svg class="i"><use href="#i-note"/></svg></div></div>
+      <div class="now-meta">
+        <h2 id="nowTitle">未在播放</h2>
+        <p id="nowArtist">从列表中选择一首歌曲</p>
+        <div class="now-tags"><span id="nowAlbum"></span><span id="nowFormat"></span></div>
+      </div>
+      <div class="lyrics-head"><span>歌词</span><button class="lyrics-btn" id="lyricsBack" title="回到当前歌词">回到当前</button></div>
+      <div class="lyrics" id="lyrics"><div class="lyric-empty">播放歌曲后显示歌词</div></div>
+    </aside>
+  </div>
+
+  <footer class="player">
+    <div class="p-left">
+      <div class="p-cover" id="pCover"><svg class="i"><use href="#i-note"/></svg></div>
+      <div class="p-info">
+        <div class="p-title" id="pTitle">未在播放</div>
+        <div class="p-artist" id="pArtist">选择一首歌开始</div>
+      </div>
+      <button class="icon-btn heart" id="favBtn" title="收藏"><svg class="i"><use href="#i-heart"/></svg></button>
+    </div>
+
+    <div class="p-center">
+      <div class="controls">
+        <button class="icon-btn" id="shuffleBtn" title="随机播放"><svg class="i"><use href="#i-shuffle"/></svg></button>
+        <button class="icon-btn" id="prevBtn" title="上一首"><svg class="i"><use href="#i-prev"/></svg></button>
+        <button class="play-btn" id="playBtn" title="播放 / 暂停（空格）"><svg class="i" id="playIcon"><use href="#i-play"/></svg></button>
+        <button class="icon-btn" id="nextBtn" title="下一首"><svg class="i"><use href="#i-next"/></svg></button>
+        <button class="icon-btn" id="modeBtn" title="列表循环"><svg class="i" id="modeIcon"><use href="#i-repeat"/></svg></button>
+      </div>
+      <div class="progress-row">
+        <span id="curTime">0:00</span>
+        <input type="range" id="progress" min="0" max="1000" value="0" step="1">
+        <span id="durTime">0:00</span>
+      </div>
+    </div>
+
+    <div class="p-right">
+      <div class="volume-box">
+        <button class="icon-btn" id="muteBtn" title="静音"><svg class="i"><use href="#i-volume"/></svg></button>
+        <input type="range" id="volume" min="0" max="100" value="80" step="1">
+      </div>
+      <button class="icon-btn" id="nowToggle" title="显示/隐藏歌词面板"><svg class="i"><use href="#i-lyrics"/></svg></button>
+      <button class="icon-btn" id="miniBtn" title="迷你模式"><svg class="i"><use href="#i-mini"/></svg></button>
+      <button class="icon-btn" id="bubbleBtn" title="悬浮球"><svg class="i"><use href="#i-bubble"/></svg></button>
+    </div>
+  </footer>
+</div>
+
+<div class="mini" id="miniView">
+  <div class="mini-head drag">
+    <span class="mini-brand"><svg class="i"><use href="#i-note"/></svg> 本地音乐库</span>
+    <div class="mini-win">
+      <button class="win-btn" id="miniExpand" title="返回主界面"><svg class="i"><use href="#i-max"/></svg></button>
+      <button class="win-btn" id="miniBubble" title="悬浮球"><svg class="i"><use href="#i-bubble"/></svg></button>
+      <button class="win-btn close" id="miniClose" title="关闭"><svg class="i"><use href="#i-close"/></svg></button>
+    </div>
+  </div>
+  <div class="mini-body">
+    <div class="mini-cover" id="miniCover"><div class="cover-fallback"><svg class="i"><use href="#i-note"/></svg></div></div>
+    <div class="mini-title" id="miniTitle">未在播放</div>
+    <div class="mini-artist" id="miniArtist">选择一首歌曲</div>
+    <div class="mini-lyric" id="miniLyric">—</div>
+    <div class="mini-progress"><input type="range" id="miniProgress" min="0" max="1000" value="0" step="1"></div>
+    <div class="mini-times"><span id="miniCur">0:00</span><span id="miniDur">0:00</span></div>
+    <div class="mini-controls">
+      <button class="icon-btn" id="miniPrev"><svg class="i"><use href="#i-prev"/></svg></button>
+      <button class="play-btn" id="miniPlay"><svg class="i" id="miniPlayIcon"><use href="#i-play"/></svg></button>
+      <button class="icon-btn" id="miniNext"><svg class="i"><use href="#i-next"/></svg></button>
+    </div>
+    <button class="mini-open" id="miniOpen"><svg class="i"><use href="#i-arrow-left"/></svg>回到主界面</button>
+  </div>
+</div>
+
+<div class="bubble" id="bubbleView" title="拖动移动 · 单击播放/暂停 · 双击展开">
+  <div class="bubble-ring" id="bubbleRing">
+    <div class="bubble-cover" id="bubbleCover">
+      <svg class="i bubble-note"><use href="#i-note"/></svg>
+    </div>
+    <div class="bubble-state" id="bubbleState"><svg class="i"><use href="#i-play"/></svg></div>
+  </div>
+</div>
+
+<div class="context-menu" id="contextMenu" hidden></div>
+<div class="toast" id="toast"></div>
+
+<audio id="audio" preload="metadata"></audio>
+<svg class="sprite" aria-hidden="true"><symbol id="i-back" viewBox="0 0 24 24"><path d="M14.7 5.3L8 12l6.7 6.7 1.4-1.4L10.8 12l5.3-5.3z"/></symbol></svg>
+<script src="app.js"></script>
+</body>
+</html>

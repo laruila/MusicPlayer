@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>SELFTEST RUNNING</title>
+<style>
+  body { margin: 0; background: #000; color: #0f0; font: 12px monospace; }
+  #f { width: 1440px; height: 900px; border: 0; display: block; }
+  #log { padding: 8px; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<iframe id="f" src="/"></iframe>
+<pre id="log"></pre>
+<script>
+var results = [];
+function ok(name, cond, extra) {
+  results.push((cond ? 'PASS' : 'FAIL') + '  ' + name + (extra !== undefined ? '  ::  ' + extra : ''));
+}
+function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+async function waitFor(fn, timeout) {
+  timeout = timeout || 15000;
+  var t0 = Date.now();
+  while (Date.now() - t0 < timeout) {
+    try { if (fn()) return true; } catch (e) { }
+    await sleep(120);
+  }
+  return false;
+}
+var f = document.getElementById('f');
+f.onload = async function () {
+  var w = f.contentWindow, d = w.document;
+  try {
+    await waitFor(function () { return d.querySelectorAll('#nav .nav-item').length >= 6; });
+    var rowsReady = await waitFor(function () { return d.querySelectorAll('.song-row').length > 20; }, 20000);
+    ok('歌曲列表渲染', rowsReady, 'rows=' + d.querySelectorAll('.song-row').length);
+
+    var api = await (await fetch('/api/songs')).json();
+    var songs = api.songs || [];
+    var countText = d.getElementById('countAll').textContent;
+    ok('曲目总数接口一致', Number(countText) === songs.length, 'ui=' + countText + ' api=' + songs.length);
+    if (!songs.length) throw new Error('音乐库为空，无法继续交互测试');
+
+    d.querySelector('.song-row').click();
+    await sleep(700);
+    ok('点击歌曲开始播放', d.querySelector('.song-row.playing') !== null);
+    var au = d.getElementById('audio');
+    var src = au.src;
+    ok('音频地址正确', src.indexOf('/audio?id=') >= 0, src.slice(-30));
+    if (au.paused) { d.getElementById('playBtn').click(); await sleep(800); }
+    ok('播放状态已切换', !au.paused, 'paused=' + au.paused + ' ready=' + au.readyState + ' err=' + (au.error ? au.error.code : 0));
+    if (songs.length > 1) {
+      var t1 = d.getElementById('pTitle').textContent;
+      d.getElementById('nextBtn').click();
+      await sleep(500);
+      ok('下一首可用', d.getElementById('pTitle').textContent !== t1, d.getElementById('pTitle').textContent);
+    } else {
+      ok('下一首可用', true, '仅 1 首歌曲，跳过');
+    }
+
+    // 搜索：取接口中第一个出现次数最多的歌手，验证过滤结果全部匹配
+    var counts = {};
+    songs.forEach(function (s) { if (s.artist) counts[s.artist] = (counts[s.artist] || 0) + 1; });
+    var topArtist = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; })[0];
+    var si = d.getElementById('searchInput');
+    function search(v) { si.value = v; si.dispatchEvent(new w.Event('input', { bubbles: true })); }
+    if (topArtist) {
+      search(topArtist);
+      await sleep(400);
+      var sr = Array.prototype.slice.call(d.querySelectorAll('.song-row'));
+      ok('按歌手搜索', sr.length > 0 && sr.every(function (r) { return r.textContent.indexOf(topArtist) >= 0; }), topArtist + ' rows=' + sr.length);
+    } else {
+      ok('按歌手搜索', true, '无歌手标签，跳过');
+    }
+
+    // 歌词：在歌曲列表中找一个确实带歌词的曲目
+    var lrcSong = null;
+    for (var i = 0; i < Math.min(500, songs.length); i++) {
+      try {
+        var lt = await (await fetch('/api/lyrics?id=' + songs[i].id)).text();
+        if (lt && lt.length > 20) { lrcSong = songs[i]; break; }
+      } catch (e) { }
+    }
+    search('');
+    await sleep(400);
+    if (lrcSong) {
+      var row = d.querySelector('.song-row[data-id="' + lrcSong.id + '"]');
+      if (row) { row.click(); await sleep(1200); }
+      ok('歌词加载', d.querySelectorAll('.lyric-line').length > 0, 'lines=' + d.querySelectorAll('.lyric-line').length);
+    } else {
+      ok('歌词加载', true, '样例中无歌词文件，跳过');
+    }
+
+    d.querySelector('[data-view=albums]').click();
+    await sleep(400);
+    var ac = d.querySelectorAll('[data-album]');
+    ok('专辑网格', ac.length > 0, 'albums=' + ac.length);
+    ac[0].click();
+    await sleep(400);
+    ok('进入专辑详情', d.querySelectorAll('.song-row').length > 0);
+    ok('返回按钮可用', d.getElementById('backBtn').classList.contains('on'));
+    d.getElementById('backBtn').click();
+    await sleep(300);
+
+    d.querySelector('[data-view=artists]').click();
+    await sleep(400);
+    ok('歌手网格', d.querySelectorAll('.artist-card').length >= 1, 'artists=' + d.querySelectorAll('.artist-card').length);
+    d.querySelector('.artist-card').click();
+    await sleep(400);
+    ok('进入歌手详情', d.querySelectorAll('.song-row').length > 0);
+
+    d.querySelector('[data-view=folders]').click();
+    await sleep(300);
+    ok('文件夹视图', d.querySelectorAll('.root-item').length >= 1, 'roots=' + d.querySelectorAll('.root-item').length);
+
+    d.querySelector('[data-view=all]').click();
+    await sleep(400);
+    d.getElementById('miniBtn').click();
+    await sleep(400);
+    ok('迷你模式', d.body.classList.contains('mode-mini') && w.getComputedStyle(d.getElementById('miniView')).display === 'flex');
+    d.getElementById('miniBubble').click();
+    await sleep(400);
+    ok('悬浮球模式', d.body.classList.contains('mode-bubble') && w.getComputedStyle(d.getElementById('bubbleView')).display === 'flex');
+    d.getElementById('bubbleRing').dispatchEvent(new w.MouseEvent('dblclick', { bubbles: true }));
+    await sleep(400);
+    ok('悬浮球双击展开', d.body.classList.contains('mode-mini'));
+    d.getElementById('miniOpen').click();
+    await sleep(400);
+    ok('返回主界面', d.body.classList.contains('mode-normal'));
+
+    var favBtn = d.querySelector('.song-row [data-action=fav]');
+    favBtn.click();
+    await sleep(300);
+    var favs = JSON.parse(w.localStorage.getItem('lm.favs') || '[]');
+    ok('收藏已保存', favs.length > 0, 'favs=' + favs.length);
+    d.querySelector('[data-view=fav]').click();
+    await sleep(400);
+    ok('收藏视图', d.querySelectorAll('.song-row').length > 0);
+    d.querySelector('[data-view=all]').click();
+    await sleep(300);
+
+    d.getElementById('layoutBtn').click();
+    await sleep(400);
+    ok('网格布局切换', d.querySelectorAll('.song-card').length > 0, 'cards=' + d.querySelectorAll('.song-card').length);
+    d.getElementById('layoutBtn').click();
+    await sleep(300);
+
+    var withCover = songs.filter(function (s) { return s.cover; })[0];
+    if (withCover) {
+      var cr = await fetch('/api/cover?id=' + withCover.id);
+      ok('封面接口', cr.ok && (cr.headers.get('content-type') || '').indexOf('image/') === 0, 'id=' + withCover.id);
+    } else {
+      ok('封面接口', true, '音乐库无封面，跳过');
+    }
+    var ar = await fetch('/audio?id=' + songs[0].id, { headers: { Range: 'bytes=0-1023' } });
+    var ab = await ar.arrayBuffer();
+    ok('音频 Range 流', ar.status === 206, ar.status + ' len=' + ab.byteLength);
+    if (lrcSong) {
+      var lr = await (await fetch('/api/lyrics?id=' + lrcSong.id)).text();
+      ok('歌词接口', lr.length > 20, 'bytes=' + lr.length);
+    } else {
+      ok('歌词接口', true, '样例中无歌词文件，跳过');
+    }
+    var rr = await fetch('/api/roots');
+    var rj = await rr.json();
+    ok('根目录接口', rr.ok && rj.roots.length >= 1);
+  } catch (e) {
+    ok('测试异常', false, (e && e.stack) || String(e));
+  }
+  var pass = results.filter(function (x) { return x.indexOf('PASS') === 0; }).length;
+  document.getElementById('log').textContent = results.join('\n') + '\n---\nTOTAL ' + results.length + '  PASS ' + pass;
+  document.title = (pass === results.length ? 'SELFTEST PASS' : 'SELFTEST FAIL');
+};
+</script>
+</body>
+</html>

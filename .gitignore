@@ -3,6 +3,10 @@ dist/
 bin/
 obj/
 
+# 构建时自动下载的 WebView2 SDK
+Microsoft.Web.WebView2.*.dll
+WebView2Loader.dll
+
 # 运行时数据与音乐文件
 data/
 音乐库/
