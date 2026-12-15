@@ -65,6 +65,7 @@ namespace LocalMusic
         private bool exiting = false;
         private Rectangle normalBounds;
         private Rectangle modeReturnBounds;
+        private bool returnMaximized = false;
         private readonly System.Windows.Forms.Timer saveTimer;
         private readonly System.Windows.Forms.Timer dragTimer;
         private Point dragStartCursor;
@@ -375,7 +376,7 @@ namespace LocalMusic
             {
                 if (!bubbleMode)
                 {
-                    if (!miniMode) modeReturnBounds = Bounds;
+                    if (!miniMode) { modeReturnBounds = Bounds; returnMaximized = maximized; }
                     bubbleMode = true;
                     miniMode = false;
                 }
@@ -400,7 +401,7 @@ namespace LocalMusic
             {
                 if (!miniMode)
                 {
-                    if (!bubbleMode) modeReturnBounds = Bounds;
+                    if (!bubbleMode) { modeReturnBounds = Bounds; returnMaximized = maximized; }
                     miniMode = true;
                     bubbleMode = false;
                 }
@@ -423,6 +424,8 @@ namespace LocalMusic
             }
             else
             {
+                bool wasMaximized = returnMaximized;
+                returnMaximized = false;
                 bubbleMode = false;
                 miniMode = false;
                 MinimumSize = Size.Empty;
@@ -430,14 +433,27 @@ namespace LocalMusic
                 TopMost = false;
                 ShowInTaskbar = true;
                 webView.DefaultBackgroundColor = Color.FromArgb(11, 13, 17);
-                Rectangle target = modeReturnBounds;
-                if (target.Width < Scale(400) || target.Height < Scale(300)) target = normalBounds;
-                Bounds = target;
-                normalBounds = target;
-                maximized = false;
                 MinimumSize = new Size(Scale(960), Scale(600));
-                ApplyWebBounds();
-                ApplyWindowRegion();
+
+                if (wasMaximized && normalBounds.Width >= Scale(400) && normalBounds.Height >= Scale(300))
+                {
+                    Bounds = normalBounds;
+                    maximized = false;
+                    ApplyWebBounds();
+                    ApplyWindowRegion();
+                    ToggleMaximize();
+                }
+                else
+                {
+                    Rectangle target = modeReturnBounds;
+                    if (target.Width < Scale(400) || target.Height < Scale(300)) target = normalBounds;
+                    Bounds = target;
+                    normalBounds = target;
+                    maximized = false;
+                    ApplyWebBounds();
+                    ApplyWindowRegion();
+                    Post("{\"type\":\"windowState\",\"maximized\":false}");
+                }
                 Post("{\"type\":\"mode\",\"mode\":\"normal\"}");
             }
             Activate();

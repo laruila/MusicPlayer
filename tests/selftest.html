@@ -91,6 +91,37 @@ f.onload = async function () {
       ok('歌词加载', true, '样例中无歌词文件，跳过');
     }
 
+    // 滚动布局回归：页面不得被列表/歌词撑高，两个区域必须各自独立滚动
+    var docEl = d.documentElement;
+    ok('页面无文档级纵向溢出', docEl.scrollHeight <= w.innerHeight + 1, docEl.scrollHeight + '/' + w.innerHeight);
+    var cbox = d.getElementById('content');
+    ok('歌曲列表为独立滚动容器', cbox.scrollHeight > cbox.clientHeight, cbox.scrollHeight + '/' + cbox.clientHeight);
+    cbox.style.scrollBehavior = 'auto';
+    cbox.scrollTop = 400;
+    await sleep(150);
+    ok('歌曲列表可纵向滚动', cbox.scrollTop > 0, 'scrollTop=' + cbox.scrollTop);
+    cbox.scrollTop = 0;
+    cbox.style.scrollBehavior = '';
+
+    var lbox = d.getElementById('lyrics');
+    if (d.querySelectorAll('.lyric-line').length > 3) {
+      ok('歌词为独立滚动容器', lbox.scrollHeight > lbox.clientHeight, lbox.scrollHeight + '/' + lbox.clientHeight);
+      lbox.style.scrollBehavior = 'auto';
+      lbox.scrollTop = 100;
+      await sleep(150);
+      ok('歌词可纵向滚动', lbox.scrollTop > 0, 'scrollTop=' + lbox.scrollTop);
+      lbox.style.scrollBehavior = '';
+      var tline = d.querySelectorAll('.lyric-line')[2];
+      tline.click();
+      await sleep(700);
+      var tbTop = d.getElementById('titlebar').getBoundingClientRect().top;
+      ok('点击歌词不移动页面', w.scrollY === 0 && Math.abs(tbTop) < 1, 'scrollY=' + w.scrollY + ' titleTop=' + tbTop);
+    } else {
+      ok('歌词为独立滚动容器', true, '样例歌词行不足，跳过');
+      ok('歌词可纵向滚动', true, '样例歌词行不足，跳过');
+      ok('点击歌词不移动页面', true, '样例歌词行不足，跳过');
+    }
+
     d.querySelector('[data-view=albums]').click();
     await sleep(400);
     var ac = d.querySelectorAll('[data-album]');

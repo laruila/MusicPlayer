@@ -24,17 +24,38 @@ namespace LocalMusic
 
         public int Port { get; private set; }
 
+        // 固定端口可以让 WebView2 的 localStorage（收藏、排序、布局、播放设置）
+        // 在多次启动之间保持同一个 origin；端口被占用时再退回随机端口。
+        private const int PreferredPort = 45871;
+
         public HttpServer(MusicLibrary lib, string uiDir)
         {
             library = lib;
             this.uiDir = Path.GetFullPath(uiDir);
-            listener = new TcpListener(IPAddress.Loopback, 0);
-            listener.Start();
+            listener = TryListen(PreferredPort);
+            if (listener == null) listener = TryListen(0);
+            if (listener == null) throw new IOException("无法启动本地音乐服务");
             Port = ((IPEndPoint)listener.LocalEndpoint).Port;
             try { ConfigStore.EnsureDirs(); File.WriteAllText(Path.Combine(ConfigStore.DataDir, "port.txt"), Port.ToString()); } catch { }
             thread = new Thread(Loop);
             thread.IsBackground = true;
             thread.Start();
+        }
+
+        private static TcpListener TryListen(int port)
+        {
+            TcpListener l = null;
+            try
+            {
+                l = new TcpListener(IPAddress.Loopback, port);
+                l.Start();
+                return l;
+            }
+            catch
+            {
+                try { if (l != null) l.Stop(); } catch { }
+                return null;
+            }
         }
 
         public void Stop()

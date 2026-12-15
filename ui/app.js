@@ -475,9 +475,20 @@
     return '<div class="empty"><svg class="i"><use href="#i-note"/></svg><h3>' + esc(title) + '</h3><p>' + esc(sub) + '</p></div>';
   }
 
+  // 只在指定容器内部滚动，避免 scrollIntoView 触发文档级滚动、把顶栏推出视口
+  function scrollInBox(box, el, center) {
+    if (!box || !el) return;
+    var br = box.getBoundingClientRect();
+    var er = el.getBoundingClientRect();
+    if (!center && er.top >= br.top && er.bottom <= br.bottom) return;
+    var rel = er.top - br.top + box.scrollTop;
+    var top = rel - (box.clientHeight - el.offsetHeight) / 2;
+    box.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+  }
+
   function scrollToCurrent() {
     var row = $('content').querySelector('.song-row[data-id="' + state.currentId + '"]');
-    if (row) row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    scrollInBox($('content'), row, false);
   }
 
   /* ---------------- 播放控制 ---------------- */
@@ -742,8 +753,7 @@
     var el = $('lyrics').querySelector('.lyric-line[data-i="' + idx + '"]');
     if (el) {
       el.classList.add('active');
-      var target = el.offsetTop - $('lyrics').clientHeight / 2 + el.offsetHeight / 2;
-      $('lyrics').scrollTo({ top: Math.max(0, target), behavior: 'smooth' });
+      scrollInBox($('lyrics'), el, true);
     }
     var cur = state.lrc[idx] ? state.lrc[idx].text : '';
     var next = state.lrc[idx + 1] ? state.lrc[idx + 1].text : '';
@@ -1125,6 +1135,7 @@
     progress.addEventListener('change', function () {
       if (isFinite(audio.duration)) audio.currentTime = progress.value / 1000 * audio.duration;
       state.seeking = false;
+      postState();
     });
     var miniProgress = $('miniProgress');
     miniProgress.addEventListener('input', function () {
@@ -1136,6 +1147,7 @@
     miniProgress.addEventListener('change', function () {
       if (isFinite(audio.duration)) audio.currentTime = miniProgress.value / 1000 * audio.duration;
       state.seeking = false;
+      postState();
     });
 
     // 音量
@@ -1178,7 +1190,7 @@
     $('lyricsBack').onclick = function () {
       if (state.lrcIndex >= 0) {
         var el = $('lyrics').querySelector('.lyric-line[data-i="' + state.lrcIndex + '"]');
-        if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        scrollInBox($('lyrics'), el, true);
       }
     };
 
@@ -1198,6 +1210,10 @@
     audio.addEventListener('error', function () {
       if (state.currentId !== null) toast('播放失败：' + (currentSong() ? currentSong().title : '未知文件'));
     });
+    audio.addEventListener('seeked', postState);
+    // 定时保存播放进度，避免异常退出时丢失位置
+    setInterval(function () { if (!audio.paused) postState(); }, 5000);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) postState(); });
 
     // 悬浮球
     bindBubble();
@@ -1252,11 +1268,11 @@
 
   function bindBubble() {
     var ring = $('bubbleRing');
-    var down = false, sx = 0, sy = 0, moved = false, clickTimer = null;
+    var down = false, sx = 0, sy = 0, moved = false, clickTimer = null, clickCount = 0;
     ring.addEventListener('pointerdown', function (e) {
       if (e.button !== 0) return;
       down = true; moved = false; sx = e.clientX; sy = e.clientY;
-      ring.setPointerCapture(e.pointerId);
+      try { ring.setPointerCapture(e.pointerId); } catch (err) { }
     });
     ring.addEventListener('pointermove', function (e) {
       if (!down) return;
@@ -1270,13 +1286,22 @@
     ring.addEventListener('pointerup', function (e) {
       if (!down) return;
       down = false;
-      if (!moved) {
-        clearTimeout(clickTimer);
-        clickTimer = setTimeout(function () { togglePlay(); }, 210);
+      if (moved) return;
+      clickCount++;
+      clearTimeout(clickTimer);
+      if (clickCount >= 2) {
+        clickCount = 0;
+        setMode('mini');
+      } else {
+        clickTimer = setTimeout(function () {
+          clickCount = 0;
+          togglePlay();
+        }, 300);
       }
     });
     ring.addEventListener('dblclick', function () {
       clearTimeout(clickTimer);
+      clickCount = 0;
       setMode('mini');
     });
     ring.addEventListener('contextmenu', function (e) {
