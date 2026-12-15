@@ -33,6 +33,7 @@ jobs:
         with:
           tag_name: ${{ inputs.tag || github.ref_name }}
           name: MusicPlayer ${{ inputs.tag || github.ref_name }}
+          generate_release_notes: true
           files: |
             MusicPlayer-win-x64.zip
             dist/MusicPlayer.exe

@@ -965,6 +965,10 @@
       if (e.target.closest('button,input')) return;
       post('drag');
     });
+    titlebar.addEventListener('dblclick', function (e) {
+      if (e.target.closest('button,input')) return;
+      post('maximize');
+    });
     var miniHead = document.querySelector('.mini-head');
     miniHead.addEventListener('mousedown', function (e) {
       if (e.button !== 0 || e.target.closest('button')) return;

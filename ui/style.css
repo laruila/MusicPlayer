@@ -310,9 +310,8 @@ body.mode-bubble .bubble-ring:hover .bubble-cover img { animation-play-state: pa
   .song-head, .song-row { grid-template-columns: 38px minmax(180px, 2fr) minmax(100px, 1fr) minmax(100px, 1fr) 54px 62px; }
 }
 @media (max-width: 1080px) {
-  .body { grid-template-columns: 210px minmax(0, 1fr); }
+  .body { grid-template-columns: 210px minmax(0, 1fr) 250px; }
   body.now-hidden .body { grid-template-columns: 210px minmax(0, 1fr); }
-  .now-panel { display: none; }
   .song-head, .song-row { grid-template-columns: 38px minmax(170px, 2fr) minmax(100px, 1fr) 54px 62px; }
   .song-album, .song-head .col-album { display: none; }
 }

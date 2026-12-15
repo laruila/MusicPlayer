@@ -35,9 +35,11 @@ namespace LocalMusic
         public static extern bool ShowWindow(IntPtr hWnd, int cmd);
         [DllImport("user32.dll")]
         public static extern bool SetForegroundWindow(IntPtr hWnd);
+        [DllImport("user32.dll")]
+        public static extern bool GetCursorPos(out Point point);
+        [DllImport("user32.dll")]
+        public static extern short GetAsyncKeyState(int vKey);
 
-        public const int WM_NCLBUTTONDOWN = 0xA1;
-        public const int HTCAPTION = 2;
         public const int WM_NCHITTEST = 0x84;
         public const int HTCLIENT = 1;
         public const int HTLEFT = 10;
@@ -64,6 +66,10 @@ namespace LocalMusic
         private Rectangle normalBounds;
         private Rectangle modeReturnBounds;
         private readonly System.Windows.Forms.Timer saveTimer;
+        private readonly System.Windows.Forms.Timer dragTimer;
+        private Point dragStartCursor;
+        private Point dragStartWindow;
+        private bool dragging = false;
         private string pendingLastPath = null;
         private double pendingPosition = 0;
         private int pendingVolume = 80;
@@ -90,24 +96,29 @@ namespace LocalMusic
             FormBorderStyle = FormBorderStyle.None;
             StartPosition = FormStartPosition.Manual;
             BackColor = Color.FromArgb(11, 13, 17);
-            MinimumSize = new Size(Scale(900), Scale(580));
+            MinimumSize = new Size(Scale(960), Scale(600));
             ShowInTaskbar = true;
             DoubleBuffered = true;
             KeyPreview = true;
             AutoScaleMode = AutoScaleMode.None;
 
             webView = new WebView2();
-            webView.Dock = DockStyle.Fill;
+            webView.Dock = DockStyle.None;
             webView.DefaultBackgroundColor = Color.FromArgb(11, 13, 17);
             Controls.Add(webView);
+            ApplyWebBounds();
 
             saveTimer = new System.Windows.Forms.Timer();
             saveTimer.Interval = 700;
             saveTimer.Tick += delegate { saveTimer.Stop(); SaveState(); };
 
+            dragTimer = new System.Windows.Forms.Timer();
+            dragTimer.Interval = 10;
+            dragTimer.Tick += delegate { DragTick(); };
+
             SetupTray();
             Load += Form_Load;
-            Resize += delegate { ApplyWindowRegion(); };
+            Resize += delegate { ApplyWindowRegion(); ApplyWebBounds(); };
             Shown += delegate { if (cfg.maximized) ToggleMaximize(); };
         }
 
@@ -171,6 +182,14 @@ namespace LocalMusic
                 Rectangle wa = Screen.PrimaryScreen.WorkingArea;
                 r = new Rectangle(wa.X + (wa.Width - Scale(1240)) / 2, wa.Y + (wa.Height - Scale(800)) / 2, Scale(1240), Scale(800));
             }
+            // 避免窗口小于最小尺寸，或标题栏跑到屏幕外无法拖动。
+            if (r.Width < MinimumSize.Width) r.Width = MinimumSize.Width;
+            if (r.Height < MinimumSize.Height) r.Height = MinimumSize.Height;
+            Rectangle work = Screen.FromRectangle(r).WorkingArea;
+            if (r.Top < work.Top) r.Y = work.Top;
+            if (r.Left < work.Left) r.X = work.Left;
+            if (r.Right > work.Right) r.X = work.Right - r.Width;
+            if (r.Bottom > work.Bottom) r.Y = work.Bottom - r.Height;
             Bounds = r;
             normalBounds = r;
             ApplyDwm();
@@ -214,6 +233,17 @@ namespace LocalMusic
                 NativeMethods.DwmSetWindowAttribute(Handle, 33, ref corner, 4);
             }
             catch { }
+        }
+
+        private void ApplyWebBounds()
+        {
+            if (webView == null) return;
+            // 普通模式四周留出可拖拽缩放的边距；迷你/悬浮球模式铺满窗口。
+            int b = (bubbleMode || miniMode) ? 0 : Scale(6);
+            webView.Bounds = new Rectangle(
+                b, b,
+                Math.Max(1, ClientSize.Width - b * 2),
+                Math.Max(1, ClientSize.Height - b * 2));
         }
 
         private void ApplyWindowRegion()
@@ -278,8 +308,48 @@ namespace LocalMusic
 
         private void BeginDrag()
         {
-            NativeMethods.ReleaseCapture();
-            NativeMethods.SendMessage(Handle, NativeMethods.WM_NCLBUTTONDOWN, (IntPtr)NativeMethods.HTCAPTION, IntPtr.Zero);
+            Point cursor;
+            if (!NativeMethods.GetCursorPos(out cursor)) return;
+
+            // 最大化时拖动标题栏：先恢复普通尺寸，再让窗口跟随鼠标。
+            if (maximized)
+            {
+                double ratio = (double)cursor.X / Math.Max(1, Bounds.Width);
+                ToggleMaximize();
+                int newX = cursor.X - (int)(normalBounds.Width * ratio);
+                int newY = cursor.Y - Scale(18);
+                Location = new Point(newX, newY);
+                normalBounds = Bounds;
+            }
+
+            dragStartCursor = cursor;
+            dragStartWindow = Location;
+            dragging = true;
+            dragTimer.Start();
+        }
+
+        private void DragTick()
+        {
+            if (!dragging)
+            {
+                dragTimer.Stop();
+                return;
+            }
+            // 左键已松开则结束拖动
+            if ((NativeMethods.GetAsyncKeyState(0x01) & 0x8000) == 0)
+            {
+                dragging = false;
+                dragTimer.Stop();
+                saveTimer.Stop();
+                saveTimer.Start();
+                return;
+            }
+
+            Point cursor;
+            if (!NativeMethods.GetCursorPos(out cursor)) return;
+            int x = dragStartWindow.X + (cursor.X - dragStartCursor.X);
+            int y = dragStartWindow.Y + (cursor.Y - dragStartCursor.Y);
+            if (Location.X != x || Location.Y != y) Location = new Point(x, y);
         }
 
         private void ToggleMaximize()
@@ -322,6 +392,7 @@ namespace LocalMusic
                 MinimumSize = sz;
                 MaximumSize = sz;
                 webView.DefaultBackgroundColor = Color.Transparent;
+                ApplyWebBounds();
                 ApplyWindowRegion();
                 Post("{\"type\":\"mode\",\"mode\":\"bubble\"}");
             }
@@ -346,6 +417,7 @@ namespace LocalMusic
                 MinimumSize = sz;
                 MaximumSize = sz;
                 webView.DefaultBackgroundColor = Color.FromArgb(11, 13, 17);
+                ApplyWebBounds();
                 ApplyWindowRegion();
                 Post("{\"type\":\"mode\",\"mode\":\"mini\"}");
             }
@@ -363,7 +435,8 @@ namespace LocalMusic
                 Bounds = target;
                 normalBounds = target;
                 maximized = false;
-                MinimumSize = new Size(Scale(900), Scale(580));
+                MinimumSize = new Size(Scale(960), Scale(600));
+                ApplyWebBounds();
                 ApplyWindowRegion();
                 Post("{\"type\":\"mode\",\"mode\":\"normal\"}");
             }
@@ -489,6 +562,7 @@ namespace LocalMusic
         public void ExitApp()
         {
             exiting = true;
+            try { dragTimer.Stop(); } catch { }
             SaveState();
             try { if (tray != null) { tray.Visible = false; tray.Dispose(); } } catch { }
             try { server.Stop(); } catch { }
